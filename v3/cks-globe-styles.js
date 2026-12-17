@@ -1,5 +1,5 @@
 /**
- * cks-globe-styles.js  —  v1.4.0   (V3: lista colapsable + estilos de globo)
+ * cks-globe-styles.js  —  v1.6.0   (V3: lista colapsable + estilos de globo)
  * ----------------------------------------------------------------------------
  * <cks-globe-styles> — derivado de <cks-globe-collapsible> (V2), que NO se
  * modifica. Tag, clase y global propios: pueden convivir en la misma página.
@@ -7,7 +7,7 @@
  * Atributos:
  *   variant="accordion" (default) → cada región (Norteamérica, LATAM…) se pliega.
  *   variant="panel"               → un solo botón pliega/despliega toda la lista.
- *   start="collapsed" (default) | "expanded" → estado inicial.
+ *   start="expanded" (default) | "collapsed" → estado inicial.
  *   globe-style="atlas" (default) | "classic" | "night" | "hologram" | "dots" | "brand"
  *   style-selector="off"          → oculta el desplegable de estilos.
  *   fit                           → modo embed: ocupa exactamente el alto del iframe/ventana
@@ -580,17 +580,26 @@ const STYLES = /* css */ `
   .tooltip.visible { opacity: 1; }
 
   /* Botón brújula: reset a polo norte arriba. */
-  .compass {
+  /* Controles arriba a la derecha: rosa de los vientos + selector de estilo. */
+  .top-controls {
     position: absolute;
-    bottom: clamp(8px, 2vh, 20px);
-    right:  clamp(8px, 2vw, 20px);
+    top: clamp(8px, 2vh, 20px);
+    right: clamp(8px, 2vw, 20px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 7;
+  }
+  .compass {
+    flex: none;
     width:  clamp(36px, 3.6vw, 46px);
     height: clamp(36px, 3.6vw, 46px);
-    padding: 0;
+    padding: 4px;
     appearance: none;
-    background: transparent;
-    border: 0;
-    color: rgba(255, 255, 255, 0.55);
+    background: rgba(10, 22, 40, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.9);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -709,10 +718,7 @@ const STYLES = /* css */ `
 
   /* ----- V3: selector de estilo ----- */
   .style-picker {
-    position: absolute;
-    top: clamp(8px, 2vh, 20px);
-    right: clamp(8px, 2vw, 20px);
-    z-index: 7;
+    position: relative;
   }
   .style-btn {
     appearance: none;
@@ -839,19 +845,6 @@ const STYLES = /* css */ `
     :host([fit]) .right { order: 1; height: 100%; min-height: 0; }
     :host([fit]) .left  { order: 2; }
     :host([fit]) .canvas-wrap { min-height: 110px; }
-    :host([fit]) .lists { grid-template-columns: 1fr; gap: clamp(8px, 1.4vh, 12px); }
-    :host([fit]) .col   { gap: clamp(8px, 1.4vh, 12px); }
-    :host([fit]) .cat-list,
-    :host([fit]) .cat[data-cat="latam"] .cat-list {
-      grid-template-columns: 1fr 1fr;
-      grid-auto-flow: row;
-      grid-template-rows: none;
-      gap: 0 12px;
-    }
-  }
-  @media (max-width: 399.98px) {
-    :host([fit]) .cat-list,
-    :host([fit]) .cat[data-cat="latam"] .cat-list { grid-template-columns: 1fr; }
   }
 `;
 
@@ -866,7 +859,7 @@ class CKSGlobeStyles extends HTMLElement {
 
     this._lang = detectLang();
     this._variant = 'accordion';
-    this._startExpanded = false;
+    this._startExpanded = true;
     this._styleKey = DEFAULT_STYLE;
     this._style = GLOBE_STYLES[DEFAULT_STYLE];
     this._features = null;
@@ -936,7 +929,7 @@ class CKSGlobeStyles extends HTMLElement {
 
   connectedCallback() {
     this._variant = this.getAttribute('variant') === 'panel' ? 'panel' : 'accordion';
-    this._startExpanded = this.getAttribute('start') === 'expanded';
+    this._startExpanded = this.getAttribute('start') !== 'collapsed';
     const gs = this.getAttribute('globe-style');
     if (GLOBE_STYLES[gs]) { this._styleKey = gs; this._style = GLOBE_STYLES[gs]; }
     this._rmMql = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1144,7 +1137,10 @@ class CKSGlobeStyles extends HTMLElement {
     compass.setAttribute('title', 'Norte arriba');
     compass.innerHTML = COMPASS_SVG;
     compass.addEventListener('click', this._onCompassClick);
-    canvasWrap.appendChild(compass);
+    const controls = document.createElement('div');
+    controls.className = 'top-controls';
+    controls.appendChild(compass);
+    canvasWrap.appendChild(controls);
 
     /* Selector de estilo del globo (desplegable). */
     this._pickerRefs = null;
@@ -1204,7 +1200,7 @@ class CKSGlobeStyles extends HTMLElement {
       this._onDocPointerDown = (ev) => { if (!ev.composedPath().includes(picker)) this._closePicker(); };
 
       picker.append(btn, menu);
-      canvasWrap.appendChild(picker);
+      controls.appendChild(picker);
       this._pickerRefs = { picker, btn, menu, opts, sw, name };
     }
 
@@ -1886,4 +1882,4 @@ if (!customElements.get('cks-globe-styles')) {
   customElements.define('cks-globe-styles', CKSGlobeStyles);
 }
 
-window.CKSGlobeStylesVersion = '1.4.0';
+window.CKSGlobeStylesVersion = '1.6.0';
